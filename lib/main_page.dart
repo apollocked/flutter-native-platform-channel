@@ -9,51 +9,69 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
-  // Channels must match the native side strings exactly
   static const batteryChannel = MethodChannel('samples.flutter.dev/battery');
-  static const EventChannel eventChannel = EventChannel(
-    'samples.flutter.dev/batteryStream',
-  );
+  static const eventChannel = EventChannel('samples.flutter.dev/batteryStream');
+
+  // NEW: Biometric Channel
+  static const biometricChannel = MethodChannel('com.example.app/biometrics');
+  String _authStatus = "Not Authenticated";
 
   Stream<int> get eventStream {
     return eventChannel.receiveBroadcastStream().map((data) => data as int);
   }
 
+  Future<void> _authenticate() async {
+    try {
+      final bool success = await biometricChannel.invokeMethod(
+        'authenticateUser',
+      );
+      setState(() {
+        _authStatus = success ? "Authenticated ✅" : "Failed ❌";
+      });
+    } on PlatformException catch (e) {
+      setState(() {
+        _authStatus = "Error: ${e.message}";
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Battery Tracker")),
+      appBar: AppBar(title: const Text("Native Methods")),
       body: Center(
         child: StreamBuilder<int>(
           stream: eventStream,
           builder: (context, snapshot) {
-            if (snapshot.hasError) return Text("Error: ${snapshot.error}");
-            if (!snapshot.hasData) return const CircularProgressIndicator();
-
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  "Current Battery Level:",
-                  style: TextStyle(color: Colors.grey),
-                ),
+                // Battery Section
                 Text(
-                  '${snapshot.data}%',
+                  'Battery: ${snapshot.data ?? "--"}%',
+                  style: const TextStyle(fontSize: 24),
+                ),
+                const SizedBox(height: 20),
+
+                const Divider(),
+
+                // Biometric Section
+                const SizedBox(height: 20),
+                Text(
+                  _authStatus,
                   style: const TextStyle(
-                    fontSize: 48,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 10),
                 ElevatedButton(
-                  onPressed: () async {
-                    try {
-                      await batteryChannel.invokeMethod('getBatteryLevel');
-                    } on PlatformException catch (e) {
-                      debugPrint("Failed to get battery: ${e.message}");
-                    }
-                  },
-                  child: const Text('Manual Refresh'),
+                  onPressed: _authenticate,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Check Biometrics'),
                 ),
               ],
             );
