@@ -1,6 +1,4 @@
-package com.example.flutter_native_channel_methods
-
-package com.example.practince // Ensure this matches your package name
+package com.example.flutter_native_channel_methods 
 
 import androidx.annotation.NonNull
 import io.flutter.embedding.android.FlutterActivity
@@ -20,18 +18,21 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // 1. One-time Battery Level
+        // One-time Battery Level Method Channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BATTERY_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "getBatteryLevel") {
                 val batteryLevel = getBatteryLevel()
-                if (batteryLevel != -1) result.success(batteryLevel) 
-                else result.error("UNAVAILABLE", "Battery level not available.", null)
+                if (batteryLevel != -1) {
+                    result.success(batteryLevel)
+                } else {
+                    result.error("UNAVAILABLE", "Battery level not available.", null)
+                }
             } else {
                 result.notImplemented()
             }
         }
 
-        // 2. Battery Stream (updates every 5 seconds)
+        // Continuous Battery Stream Event Channel
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL).setStreamHandler(
             object : EventChannel.StreamHandler {
                 private var handler: Handler? = Handler(Looper.getMainLooper())
