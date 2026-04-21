@@ -1,17 +1,52 @@
-# flutter_native_channel_methods
+# Flutter Native Channel Methods
 
-A new Flutter project.
+A professional Flutter project demonstrating communication between Dart and Native platforms (Android/Kotlin & iOS/Swift). This repository showcases how to access hardware-level information using **Method Channels** and **Event Channels** with a structured **BLoC** state management approach.
 
-## Getting Started
+## 🚀 Features
 
-This project is a starting point for a Flutter application.
+- **Battery Tracking**: Real-time battery level monitoring using an `EventChannel` (Stream).
+- **Biometric Authentication**: Secure system-level login using FaceID, TouchID, or Fingerprint sensors.
+- **Bluetooth Status**: Retrieves the name of currently connected Bluetooth devices using native APIs.
 
-A few resources to get you started if this is your first Flutter project:
+## 🏗️ Architecture
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+The project follows a modular architecture to ensure separation of concerns:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Services Layer**: Pure Dart classes handling `MethodChannel` logic.
+- **BLoC Layer**: Manages the application state and business logic.
+- **UI Layer**: Reactive components that respond to state changes.
+
+## 📱 Native Implementation
+
+- **Android**: Implemented in `Kotlin` using `FlutterFragmentActivity` to support biometric prompts.
+- **iOS**: Implemented in `Swift` using `LocalAuthentication` and `CoreBluetooth` frameworks.
+
+## 🛠️ Setup & Permissions
+
+### Android
+
+Ensure the following permissions are in your `AndroidManifest.xml`:
+
+- `USE_BIOMETRIC`
+- `BLUETOOTH_CONNECT`
+- `BLUETOOTH_SCAN`
+
+### iOS
+
+Add these keys to your `Info.plist`:
+
+- `NSFaceIDUsageDescription`
+- `NSBluetoothAlwaysUsageDescription`
+
+## 💻 Getting Started
+
+1. Clone the repository.
+2. Run `flutter pub get`.
+3. Ensure a physical device is connected (Bluetooth and Biometrics may not work on all emulators).
+4. Run `flutter run`.
+
+---
+
+Built with ❤️ using Flutter & BLoC.
+
+- Mohammed jammel - April 2026
