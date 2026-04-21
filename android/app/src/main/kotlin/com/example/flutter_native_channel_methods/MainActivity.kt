@@ -13,6 +13,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothDevice
 
 class MainActivity: FlutterFragmentActivity() {
     private val BATTERY_CHANNEL = "samples.flutter.dev/battery"
@@ -24,28 +25,32 @@ class MainActivity: FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BATTERY_CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method == "getBatteryLevel") {
-                result.success(getBatteryLevel())
-            } else {
-                result.notImplemented()
-            }
+            if (call.method == "getBatteryLevel") result.success(getBatteryLevel()) else result.notImplemented()
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BIOMETRIC_CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method == "authenticateUser") {
-                showBiometricPrompt(result)
-            } else {
-                result.notImplemented()
-            }
+            if (call.method == "authenticateUser") showBiometricPrompt(result) else result.notImplemented()
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BLUETOOTH_CHANNEL).setMethodCallHandler { call, result ->
             val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            val adapter = bluetoothManager.adapter
             when (call.method) {
-                "checkBluetooth" -> result.success(bluetoothManager.adapter?.isEnabled == true)
+                "checkBluetooth" -> result.success(adapter?.isEnabled == true)
                 "getConnectedDeviceName" -> {
-                    val connectedDevices = bluetoothManager.getConnectedDevices(BluetoothProfile.GATT)
-                    result.success(if (connectedDevices.isNotEmpty()) connectedDevices[0].name ?: "Unknown" else "No Device Connected")
+                    val gattDevices = bluetoothManager.getConnectedDevices(BluetoothProfile.GATT)
+                    if (gattDevices.isNotEmpty()) {
+                        result.success(gattDevices[0].name ?: "Unknown BLE Device")
+                    } else {
+                        var activeName = "No Device Connected"
+                        adapter?.bondedDevices?.forEach { device ->
+                            try {
+                                val isConnected = device.javaClass.getMethod("isConnected").invoke(device) as Boolean
+                                if (isConnected) activeName = device.name ?: "Unknown Device"
+                            } catch (e: Exception) {}
+                        }
+                        result.success(activeName)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -55,18 +60,13 @@ class MainActivity: FlutterFragmentActivity() {
             object : EventChannel.StreamHandler {
                 private var handler: Handler? = Handler(Looper.getMainLooper())
                 private var runnable: Runnable? = null
-                override fun onListen(args: Any?, events: EventChannel.EventSink?) {
+                override fun onListen(a: Any?, e: EventChannel.EventSink?) {
                     runnable = object : Runnable {
-                        override fun run() {
-                            events?.success(getBatteryLevel())
-                            handler?.postDelayed(this, 5000)
-                        }
+                        override fun run() { e?.success(getBatteryLevel()); handler?.postDelayed(this, 5000) }
                     }
                     handler?.post(runnable!!)
                 }
-                override fun onCancel(args: Any?) {
-                    runnable?.let { handler?.removeCallbacks(it) }
-                }
+                override fun onCancel(a: Any?) { handler?.removeCallbacks(runnable!!) }
             }
         )
     }
@@ -74,19 +74,10 @@ class MainActivity: FlutterFragmentActivity() {
     private fun showBiometricPrompt(result: MethodChannel.Result) {
         val executor = ContextCompat.getMainExecutor(this)
         val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(res: BiometricPrompt.AuthenticationResult) {
-                super.onAuthenticationSucceeded(res)
-                result.success(true)
-            }
-            override fun onAuthenticationError(code: Int, str: CharSequence) {
-                super.onAuthenticationError(code, str)
-                result.error("AUTH_ERROR", str.toString(), null)
-            }
+            override fun onAuthenticationSucceeded(res: BiometricPrompt.AuthenticationResult) { result.success(true) }
+            override fun onAuthenticationError(c: Int, s: CharSequence) { result.error("AUTH_ERROR", s.toString(), null) }
         })
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Authentication Required")
-            .setNegativeButtonText("Cancel")
-            .build()
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle("Security").setNegativeButtonText("Cancel").build()
         prompt.authenticate(info)
     }
 

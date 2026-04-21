@@ -5,32 +5,22 @@ import CoreBluetooth
 
 @UIApplicationMain
 @objc class AppDelegate: FlutterAppDelegate, CBCentralManagerDelegate {
-  
   var centralManager: CBCentralManager?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-
     let controller = window?.rootViewController as! FlutterViewController
     
     let batteryChannel = FlutterMethodChannel(name: "samples.flutter.dev/battery", binaryMessenger: controller.binaryMessenger)
     batteryChannel.setMethodCallHandler({ [weak self] (call, result) in
-      if call.method == "getBatteryLevel" {
-        self?.receiveBatteryLevel(result: result)
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
+      if call.method == "getBatteryLevel" { self?.receiveBatteryLevel(result: result) } else { result(FlutterMethodNotImplemented) }
     })
 
     let biometricChannel = FlutterMethodChannel(name: "com.example.app/biometrics", binaryMessenger: controller.binaryMessenger)
     biometricChannel.setMethodCallHandler({ [weak self] (call, result) in
-      if call.method == "authenticateUser" {
-        self?.authenticateUser(result: result)
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
+      if call.method == "authenticateUser" { self?.authenticateUser(result: result) } else { result(FlutterMethodNotImplemented) }
     })
 
     let bluetoothChannel = FlutterMethodChannel(name: "com.example.practince/bluetooth", binaryMessenger: controller.binaryMessenger)
@@ -39,11 +29,10 @@ import CoreBluetooth
       if call.method == "checkBluetooth" {
         result(self?.centralManager?.state == .poweredOn)
       } else if call.method == "getConnectedDeviceName" {
-        let peripherals = self?.centralManager?.retrieveConnectedPeripherals(withServices: [])
+        let uuids = [CBUUID(string: "1800"), CBUUID(string: "180A")]
+        let peripherals = self?.centralManager?.retrieveConnectedPeripherals(withServices: uuids)
         result(peripherals?.first?.name ?? "No Device Connected")
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
+      } else { result(FlutterMethodNotImplemented) }
     })
 
     GeneratedPluginRegistrant.register(with: self)
@@ -53,8 +42,7 @@ import CoreBluetooth
   func centralManagerDidUpdateState(_ central: CBCentralManager) {}
 
   private func authenticateUser(result: @escaping FlutterResult) {
-    let context = LAContext()
-    context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Security access") { success, _ in
+    LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Access") { success, _ in
       DispatchQueue.main.async { result(success) }
     }
   }
