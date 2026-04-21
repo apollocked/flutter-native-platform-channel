@@ -10,14 +10,21 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   static const batteryChannel = MethodChannel('samples.flutter.dev/battery');
-  static const eventChannel = EventChannel('samples.flutter.dev/batteryStream');
-
-  // NEW: Biometric Channel
+  static const batteryEventChannel = EventChannel(
+    'samples.flutter.dev/batteryStream',
+  );
   static const biometricChannel = MethodChannel('com.example.app/biometrics');
-  String _authStatus = "Not Authenticated";
+  static const bluetoothChannel = MethodChannel(
+    'com.example.practince/bluetooth',
+  );
 
-  Stream<int> get eventStream {
-    return eventChannel.receiveBroadcastStream().map((data) => data as int);
+  String _authStatus = "Not Authenticated";
+  String _bluetoothDevice = "No Device Connected";
+
+  Stream<int> get batteryStream {
+    return batteryEventChannel.receiveBroadcastStream().map(
+      (data) => data as int,
+    );
   }
 
   Future<void> _authenticate() async {
@@ -29,49 +36,63 @@ class _MainPageState extends State<MainPage> {
         _authStatus = success ? "Authenticated ✅" : "Failed ❌";
       });
     } on PlatformException catch (e) {
-      setState(() {
-        _authStatus = "Error: ${e.message}";
-      });
+      setState(() => _authStatus = "Error: ${e.message}");
+    }
+  }
+
+  Future<void> _refreshBluetooth() async {
+    try {
+      final String name = await bluetoothChannel.invokeMethod(
+        'getConnectedDeviceName',
+      );
+      setState(() => _bluetoothDevice = name);
+    } catch (e) {
+      setState(() => _bluetoothDevice = "Error fetching device");
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Native Methods")),
+      appBar: AppBar(title: const Text("Native System Methods")),
       body: Center(
         child: StreamBuilder<int>(
-          stream: eventStream,
+          stream: batteryStream,
           builder: (context, snapshot) {
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Battery Section
                 Text(
-                  'Battery: ${snapshot.data ?? "--"}%',
-                  style: const TextStyle(fontSize: 24),
-                ),
-                const SizedBox(height: 20),
-
-                const Divider(),
-
-                // Biometric Section
-                const SizedBox(height: 20),
-                Text(
-                  _authStatus,
+                  'Battery Level: ${snapshot.data ?? "--"}%',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                const SizedBox(height: 40),
+
+                const Divider(),
+                const SizedBox(height: 20),
+
+                Text(_authStatus, style: const TextStyle(fontSize: 18)),
                 const SizedBox(height: 10),
                 ElevatedButton(
                   onPressed: _authenticate,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Check Biometrics'),
+                  child: const Text('Unlock Biometrics'),
+                ),
+
+                const SizedBox(height: 40),
+                const Divider(),
+                const SizedBox(height: 20),
+
+                Text(
+                  "Bluetooth: $_bluetoothDevice",
+                  style: const TextStyle(fontSize: 18),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton(
+                  onPressed: _refreshBluetooth,
+                  child: const Text('Refresh Bluetooth'),
                 ),
               ],
             );

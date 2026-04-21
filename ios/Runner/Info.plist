@@ -2,24 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key>
-    <string>$(DEVELOPMENT_LANGUAGE)</string>
-    <key>CFBundleDisplayName</key>
-    <string>Practince</string>
-    <key>CFBundleExecutable</key>
-    <string>$(EXECUTABLE_NAME)</string>
-    <key>CFBundleIdentifier</key>
-    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-    <key>CFBundleInfoDictionaryVersion</key>
-    <string>6.0</string>
     <key>CFBundleName</key>
     <string>practince</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleShortVersionString</key>
     <string>$(FLUTTER_BUILD_NAME)</string>
-    <key>CFBundleSignature</key>
-    <string>????</string>
     <key>CFBundleVersion</key>
     <string>$(FLUTTER_BUILD_NUMBER)</string>
     <key>LSRequiresIPhoneOS</key>
@@ -32,12 +20,11 @@
     <array>
         <string>UIInterfaceOrientationPortrait</string>
     </array>
-    <key>CADisableMinimumFrameDurationOnPhone</key>
-    <true/>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Authentication required for secure access.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Bluetooth access required to identify hardware.</string>
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>
-
-    <key>NSFaceIDUsageDescription</key>
-    <string>We need Face ID to provide secure access to your account.</string>
 </dict>
 </plist>

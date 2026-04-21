@@ -1,19 +1,21 @@
 import UIKit
 import Flutter
-import LocalAuthentication 
+import LocalAuthentication
+import CoreBluetooth
 
 @UIApplicationMain
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, CBCentralManagerDelegate {
+  
+  var centralManager: CBCentralManager?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
 
-    let controller : FlutterViewController = window?.rootViewController as! FlutterViewController
+    let controller = window?.rootViewController as! FlutterViewController
     
-    // --- Battery Channel ---
-    let batteryChannel = FlutterMethodChannel(name: "samples.flutter.dev/battery",
-                                              binaryMessenger: controller.binaryMessenger)
+    let batteryChannel = FlutterMethodChannel(name: "samples.flutter.dev/battery", binaryMessenger: controller.binaryMessenger)
     batteryChannel.setMethodCallHandler({ [weak self] (call, result) in
       if call.method == "getBatteryLevel" {
         self?.receiveBatteryLevel(result: result)
@@ -22,12 +24,23 @@ import LocalAuthentication
       }
     })
 
-    // ---  Biometric Channel ---
-    let biometricChannel = FlutterMethodChannel(name: "com.example.app/biometrics",
-                                              binaryMessenger: controller.binaryMessenger)
+    let biometricChannel = FlutterMethodChannel(name: "com.example.app/biometrics", binaryMessenger: controller.binaryMessenger)
     biometricChannel.setMethodCallHandler({ [weak self] (call, result) in
       if call.method == "authenticateUser" {
         self?.authenticateUser(result: result)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    })
+
+    let bluetoothChannel = FlutterMethodChannel(name: "com.example.practince/bluetooth", binaryMessenger: controller.binaryMessenger)
+    bluetoothChannel.setMethodCallHandler({ [weak self] (call, result) in
+      if self?.centralManager == nil { self?.centralManager = CBCentralManager(delegate: self, queue: nil) }
+      if call.method == "checkBluetooth" {
+        result(self?.centralManager?.state == .poweredOn)
+      } else if call.method == "getConnectedDeviceName" {
+        let peripherals = self?.centralManager?.retrieveConnectedPeripherals(withServices: [])
+        result(peripherals?.first?.name ?? "No Device Connected")
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -37,36 +50,18 @@ import LocalAuthentication
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  // Helper function for Biometric Authentication
+  func centralManagerDidUpdateState(_ central: CBCentralManager) {}
+
   private func authenticateUser(result: @escaping FlutterResult) {
     let context = LAContext()
-    var error: NSError?
-
-    // Check if the device is capable of biometric auth
-    if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-        let reason = "Authenticate to access the app features."
-        
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { success, authenticationError in
-            DispatchQueue.main.async {
-                if success {
-                    result(true)
-                } else {
-                    result(FlutterError(code: "AUTH_FAILED", message: "Authentication failed", details: nil))
-                }
-            }
-        }
-    } else {
-        result(FlutterError(code: "UNAVAILABLE", message: "Biometrics not available", details: error?.localizedDescription))
+    context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Security access") { success, _ in
+      DispatchQueue.main.async { result(success) }
     }
   }
 
   private func receiveBatteryLevel(result: FlutterResult) {
     let device = UIDevice.current
     device.isBatteryMonitoringEnabled = true
-    if device.batteryState == .unknown {
-      result(FlutterError(code: "UNAVAILABLE", message: "Battery level not available", details: nil))
-    } else {
-      result(Int(device.batteryLevel * 100))
-    }
+    result(Int(device.batteryLevel * 100))
   }
 }
